@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cash Management Platform - Weekly Input / Monthly Closing</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --line:#d9deea;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --header:#eef2f8;
+      --accent:#2f63ea;
+      --accent-soft:#eaf1ff;
+      --danger:#b42318;
+      --success:#027a48;
+      --warn:#b54708;
+      --soft:#f8fafc;
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    }
+
+    .wrap{
+      max-width:1700px;
+      margin:0 auto;
+      padding:24px;
+    }
+
+    h1,h2,h3{margin:0 0 10px 0}
+
+    .note{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+      margin:4px 0 0 0;
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:18px;
+      box-shadow:0 2px 10px rgba(16,24,40,.04);
+      margin-bottom:18px;
+    }
+
+    .toolbar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:end;
+      margin-bottom:12px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-width:140px;
+    }
+
+    label{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:700;
+    }
+
+    select,
+    input[type="text"],
+    button{
+      height:40px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:0 12px;
+      font-size:14px;
+      background:#fff;
+      color:var(--text);
+    }
+
+    input.money{
+      text-align:right;
+      font-variant-numeric:tabular-nums;
+    }
+
+    input[readonly]{
+      background:#f9fafb;
+    }
+
+    button{
+      cursor:pointer;
+      font-weight:800;
+      transition:.15s ease;
+    }
+
+    button:hover{
+      transform:translateY(-1px);
+    }
+
+    button.primary{
+      background:var(--accent);
+      border-color:var(--accent);
+      color:#fff;
+    }
+
+    button.secondary{
+      background:#fff;
+      color:var(--text);
+    }
+
+    button.danger{
+      background:#fff5f5;
+      color:var(--danger);
+      border-color:#f3c7c7;
+    }
+
+    button.small{
+      height:32px;
+      padding:0 12px;
+      font-size:12px;
+      border-radius:10px;
+    }
+
+    .grid-2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+
+    .grid-3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:14px;
+      margin-bottom:18px;
+    }
+
+    .inner-grid-2{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:18px;
+      align-items:center;
+    }
+
+    .kpi{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fff;
+      padding:14px;
+    }
+
+    .kpi .label{
+      color:var(--muted);
+      font-size:12px;
+      font-weight:700;
+      margin-bottom:8px;
+    }
+
+    .kpi .value{
+      font-size:24px;
+      font-weight:800;
+      letter-spacing:-.3px;
+      font-variant-numeric:tabular-nums;
+    }
+
+    .section-title{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      margin-bottom:12px;
+    }
+
+    .title-actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .badge{
+      display:inline-block;
+      padding:5px 10px;
+      border-radius:999px;
+      background:#eef4ff;
+      border:1px solid #cfe0ff;
+      color:#1849a9;
+      font-size:12px;
+      font-weight:800;
+    }
+
+    .total-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border-radius:999px;
+      background:#f8fafc;
+      border:1px solid var(--line);
+      font-size:13px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+
+    .mono{
+      font-variant-numeric:tabular-nums;
+    }
+
+    .table-wrap{
+      overflow:auto;
+      border:1px solid var(--line);
+      border-radius:12px;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      background:#fff;
+      min-width:920px;
+    }
+
+    th,td{
+      border-bottom:1px solid var(--line);
+      border-right:1px solid var(--line);
+      padding:8px 10px;
+      font-size:13px;
+      text-align:right;
+      white-space:nowrap;
+      font-variant-numeric:tabular-nums;
+    }
+
+    th:last-child,td:last-child{border-right:none}
+
+    thead th{
+      background:var(--header);
+      color:#344054;
+      font-weight:800;
+      text-align:center;
+    }
+
+    td.left,th.left{text-align:left}
+
+    tr.group-row td{
+      background:var(--accent-soft);
+      color:#1d355d;
+      font-weight:800;
+      text-align:left;
+    }
+
+    tr.subtotal-row td{
+      background:#fafbff;
+      font-weight:800;
+    }
+
+    .row-label{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+    }
+
+    .remove-btn{
+      width:22px;
+      height:22px;
+      line-height:20px;
+      text-align:center;
+      border-radius:50%;
+      border:1px solid #f3c7c7;
+      background:#fff5f5;
+      color:var(--danger);
+      cursor:pointer;
+      font-size:12px;
+      font-weight:800;
+      flex:0 0 auto;
+    }
+
+    .chart-box{height:360px}
+    .chart-box-tall{height:420px}
+    .chart-box-small{height:320px}
+
+    .comments{
+      margin-top:12px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:12px;
+      background:#fbfcff;
+      min-height:86px;
+    }
+
+    .comments-title{
+      font-size:13px;
+      font-weight:800;
+      margin-bottom:8px;
+    }
+
+    .comment-up{color:var(--danger); font-weight:700}
+    .comment-down{color:var(--success); font-weight:700}
+    .comment-warn{color:var(--warn); font-weight:700}
+    .comment-muted{color:var(--muted)}
+
+    .footer-note{
+      margin-top:8px;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .mini-table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:auto;
+    }
+
+    .mini-table th,
+    .mini-table td{
+      border:1px solid var(--line);
+      padding:8px 10px;
+      font-size:12px;
+      text-align:right;
+      white-space:nowrap;
+    }
+
+    .mini-table th{
+      background:#f8fafc;
+      font-weight:800;
+      text-align:center;
+    }
+
+    .mini-table td.left{
+      text-align:left;
+    }
+
+    .summary-box{
+      margin-top:12px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px;
+      background:#fbfcff;
+      overflow:auto;
+    }
+
+    .donut-side{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .label-with-color{
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .color-chip{
+      width:12px;
+      height:12px;
+      border-radius:3px;
+      border:1px solid rgba(0,0,0,.12);
+      flex:0 0 12px;
+    }
+
+    .firebase-save-card{
+      padding:28px;
+      border-radius:28px;
+    }
+
+    .firebase-save-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:24px;
+      flex-wrap:wrap;
+    }
+
+    .firebase-save-left h2{
+      font-size:28px;
+      line-height:1.1;
+      margin-bottom:8px;
+    }
+
+    .firebase-save-sub{
+      font-size:16px;
+      color:var(--muted);
+      margin-bottom:12px;
+    }
+
+    .firebase-meta{
+      font-size:14px;
+      color:var(--muted);
+      line-height:1.5;
+    }
+
+    .firebase-save-right{
+      display:flex;
+      align-items:flex-end;
+      gap:14px;
+      flex-wrap:wrap;
+    }
+
+    .firebase-editor-field{
+      min-width:360px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .firebase-editor-field label{
+      font-size:14px;
+      color:#5d6b82;
+      font-weight:800;
+    }
+
+    .firebase-editor-field input{
+      height:58px;
+      border-radius:18px;
+      font-size:18px;
+      padding:0 18px;
+    }
+
+    .firebase-save-btn{
+      height:62px;
+      min-width:118px;
+      border-radius:18px;
+      font-size:18px;
+      font-weight:900;
+      background:var(--accent);
+      color:#fff;
+      border:1px solid var(--accent);
+    }
+
+    .status-pill{
+      height:54px;
+      padding:0 22px;
+      border-radius:999px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      font-size:16px;
+      font-weight:800;
+      border:1px solid var(--line);
+      background:#fff;
+      color:#344054;
+      white-space:nowrap;
+    }
+
+    .status-pill.success{
+      border-color:#b7e5c4;
+      background:#ecfdf3;
+      color:#027a48;
+    }
+
+    .status-pill.fail{
+      border-color:#f3c7c7;
+      background:#fff5f5;
+      color:#b42318;
+    }
+
+    .status-pill.loading{
+      border-color:#cfe0ff;
+      background:#eef4ff;
+      color:#1849a9;
+    }
+
+    .history-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+
+    .history-title{
+      font-size:28px;
+      font-weight:900;
+      margin-bottom:8px;
+    }
+
+    .history-sub{
+      color:var(--muted);
+      font-size:16px;
+    }
+
+    .history-right{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .history-count{
+      color:var(--muted);
+      font-size:14px;
+      font-weight:700;
+    }
+
+    .history-toggle-btn{
+      height:56px;
+      min-width:170px;
+      border-radius:18px;
+      border:1px solid var(--accent);
+      color:var(--accent);
+      background:#fff;
+      font-size:16px;
+      font-weight:900;
+    }
+
+    .history-list{
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .history-item{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:20px;
+      border:1px solid #d7e2f1;
+      background:#f9fbff;
+      border-radius:22px;
+      padding:20px 18px;
+      flex-wrap:wrap;
+    }
+
+    .history-item-left{
+      min-width:280px;
+      flex:1 1 400px;
+    }
+
+    .history-editor{
+      font-size:18px;
+      font-weight:900;
+      margin-bottom:10px;
+    }
+
+    .history-line{
+      color:var(--muted);
+      font-size:14px;
+      margin-top:6px;
+    }
+
+    .history-actions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .history-load-btn{
+      height:56px;
+      min-width:210px;
+      border-radius:18px;
+      border:1px solid var(--accent);
+      color:var(--accent);
+      background:#fff;
+      font-size:16px;
+      font-weight:900;
+    }
+
+    .history-hidden{
+      display:none;
+    }
+
+    .empty-history{
+      border:1px dashed var(--line);
+      border-radius:18px;
+      padding:18px;
+      color:var(--muted);
+      background:#fbfcff;
+      font-size:14px;
+    }
+
+    .tiny{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button{
+      -webkit-appearance:none;
+      margin:0;
+    }
+
+    input[type="number"]{
+      -moz-appearance:textfield;
+    }
+
+    .app-shell{
+      display:none;
+    }
+
+    .app-shell.authenticated{
+      display:block;
+    }
+
+    .auth-page{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px 20px;
+      background:linear-gradient(180deg,#eef4ff 0%, #f5f7fb 100%);
+    }
+
+    .auth-page.hidden{
+      display:none;
+    }
+
+    .auth-card{
+      width:100%;
+      max-width:620px;
+      background:#ffffff;
+      border:1px solid #dbe5f3;
+      border-radius:36px;
+      box-shadow:0 24px 70px rgba(47,99,234,.12);
+      padding:44px 40px 36px;
+      text-align:center;
+    }
+
+    .auth-badge{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:46px;
+      padding:0 20px;
+      border-radius:999px;
+      background:#eef4ff;
+      border:1px solid #cfe0ff;
+      color:#2457dd;
+      font-size:14px;
+      font-weight:800;
+      margin-bottom:24px;
+    }
+
+    .auth-title{
+      font-size:56px;
+      line-height:1.05;
+      letter-spacing:-1.4px;
+      color:#0f172a;
+      margin:0 0 20px 0;
+      font-weight:900;
+    }
+
+    .auth-subtitle{
+      font-size:17px;
+      line-height:1.75;
+      color:#64748b;
+      margin:0 0 28px 0;
+    }
+
+    .auth-form{
+      text-align:left;
+      margin-top:10px;
+    }
+
+    .auth-field{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-bottom:20px;
+    }
+
+    .auth-field label{
+      font-size:16px;
+      font-weight:800;
+      color:#475467;
+    }
+
+    .auth-field input{
+      width:100%;
+      height:62px;
+      border:1px solid #d7dfef;
+      border-radius:18px;
+      padding:0 22px;
+      font-size:18px;
+      outline:none;
+      transition:border-color .15s ease, box-shadow .15s ease;
+      background:#fff;
+      color:#111827;
+    }
+
+    .auth-field input:focus{
+      border-color:#7aa2ff;
+      box-shadow:0 0 0 4px rgba(47,99,234,.12);
+    }
+
+    .auth-button{
+      width:100%;
+      height:66px;
+      border:none;
+      border-radius:20px;
+      background:linear-gradient(90deg,#2f63ea 0%, #2457dd 100%);
+      color:#fff;
+      font-size:20px;
+      font-weight:900;
+      box-shadow:0 18px 40px rgba(47,99,234,.24);
+    }
+
+    .auth-button:disabled{
+      opacity:.7;
+      cursor:wait;
+      transform:none;
+    }
+
+    .auth-status{
+      min-height:24px;
+      margin:14px 0 0 0;
+      font-size:14px;
+      line-height:1.5;
+      color:#667085;
+      text-align:center;
+    }
+
+    .auth-status.error{
+      color:#b42318;
+      font-weight:700;
+    }
+
+    .auth-status.success{
+      color:#027a48;
+      font-weight:700;
+    }
+
+    .auth-accounts{
+      margin-top:28px;
+      color:#94a3b8;
+      font-size:13px;
+      line-height:1.8;
+    }
+
+    .app-topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      margin-bottom:16px;
+      flex-wrap:wrap;
+    }
+
+    .app-session{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .session-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 14px;
+      border-radius:999px;
+      background:#ffffff;
+      border:1px solid var(--line);
+      font-size:13px;
+      font-weight:800;
+      color:#344054;
+    }
+
+    .logout-btn{
+      height:42px;
+      border-radius:12px;
+      border:1px solid #cfe0ff;
+      background:#eef4ff;
+      color:#1849a9;
+      font-weight:800;
+      padding:0 16px;
+    }
+
+    @media (max-width:1200px){
+      .grid-2,.grid-3,.inner-grid-2{
+        grid-template-columns:1fr;
+      }
+
+      .firebase-editor-field{
+        min-width:100%;
+      }
+
+      .firebase-save-btn,
+      .history-toggle-btn,
+      .history-load-btn{
+        width:100%;
+      }
+
+      .auth-card{
+        padding:32px 22px 28px;
+        border-radius:28px;
+      }
+
+      .auth-title{
+        font-size:42px;
+      }
+
+      .auth-subtitle{
+        font-size:16px;
+        line-height:1.65;
+      }
+
+      .auth-field input,
+      .auth-button{
+        height:58px;
+        font-size:17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="authPage" class="auth-page">
+    <div class="auth-card">
+      <div class="auth-badge">Secure Access</div>
+      <h1 class="auth-title">Welcome to Aqua Development</h1>
+      <p class="auth-subtitle">
+        Please sign in with your authorized Aqua Development email and password to continue.
+      </p>
+
+      <form id="loginForm" class="auth-form">
+        <div class="auth-field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" autocomplete="username" placeholder="name@aqua-development.com" />
+        </div>
+
+        <div class="auth-field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" />
+        </div>
+
+        <button id="loginBtn" type="submit" class="auth-button">Sign In</button>
+        <div id="authStatus" class="auth-status"></div>
+      </form>
+
+      <div class="auth-accounts">
+        Authorized accounts:
+        d.lee@aqua-development.com /
+        s.bae@aqua-development.com /
+        h.yang@aqua-development.com
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <div class="wrap">
+      <div class="app-topbar">
+        <div>
+          <div class="badge">Firebase Auth Protected</div>
+        </div>
+        <div class="app-session">
+          <div class="session-pill">Signed in as <span id="currentUserEmail">-</span></div>
+          <button id="logoutBtn" class="logout-btn">Logout</button>
+        </div>
+      </div>
+
+    <!-- Firebase Save -->
+    <div class="card firebase-save-card">
+      <div class="firebase-save-row">
+        <div class="firebase-save-left">
+          <h2>Firebase Save</h2>
+          <div class="firebase-save-sub">Save the current dashboard state to Firebase Firestore.</div>
+          <div class="firebase-meta">
+            Last saved by: <span id="lastSavedByText">-</span> /
+            Saved at: <span id="lastSavedAtText">-</span>
+          </div>
+        </div>
+
+        <div class="firebase-save-right">
+          <div class="firebase-editor-field">
+            <label for="firebaseEditorName">Last edited by</label>
+            <input id="firebaseEditorName" type="text" placeholder="이름 입력" value="D" />
+          </div>
+
+          <button id="firebaseSaveBtn" class="firebase-save-btn">SAVE</button>
+          <div id="firebaseSaveStatus" class="status-pill">Ready</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h1>Cash Management Platform</h1>
+      <p class="note">
+        주간 입력은 단순화해서 진행합니다. Cash In은 항목 추가 가능, Cash Out은 기본운영비 1칸, 정기지급성 1칸, 일반변동비/덕적 프로젝트성 비용은 항목 추가 가능 구조입니다.
+        Beginning Balance는 전월 Ending Balance를 자동 연동하고, Adjustment로 미세 조정할 수 있습니다.
+      </p>
+      <p class="tiny">
+        로컬 저장과 Firebase 저장을 함께 사용합니다. 로컬의 현재 화면 상태를 Firebase에 스냅샷으로 저장하고, History에서 불러오면 현재 화면과 로컬 저장이 함께 갱신됩니다.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="field">
+          <label for="yearSelect">연도</label>
+          <select id="yearSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="monthSelect">월</label>
+          <select id="monthSelect"></select>
+        </div>
+
+        <div class="field" style="min-width:240px;">
+          <label for="initialBeginningBalance">초기 Beginning Balance</label>
+          <input id="initialBeginningBalance" class="money" type="text" inputmode="numeric" value="0" />
+        </div>
+
+        <div class="field" style="min-width:220px;">
+          <label for="adjustment">Adjustment</label>
+          <input id="adjustment" class="money" type="text" inputmode="text" value="0" />
+        </div>
+
+        <div class="field" style="min-width:240px;">
+          <label for="calculatedBeginningBalance">자동 계산 Beginning Balance</label>
+          <input id="calculatedBeginningBalance" class="money" type="text" readonly value="0" />
+        </div>
+
+        <button class="primary" id="saveMonthBtn">현재 월 저장</button>
+        <button class="secondary" id="saveJsonBtn">Save JSON</button>
+        <button class="secondary" id="loadJsonBtn">Load JSON</button>
+        <button class="danger" id="clearAllBtn">전체 데이터 삭제</button>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+      </div>
+
+      <div class="grid-3">
+        <div class="kpi">
+          <div class="label">선택 월 Total Cash In</div>
+          <div class="value mono" id="kpiCashIn">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">선택 월 Total Cash Out</div>
+          <div class="value mono" id="kpiCashOut">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">선택 월 Ending Balance</div>
+          <div class="value mono" id="kpiEndingBalance">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>Weekly Input - Cash In</h2>
+          <p class="note">입금 항목은 자유롭게 추가 가능합니다.</p>
+        </div>
+        <div class="title-actions">
+          <span class="badge">항목 추가 가능</span>
+          <button class="secondary small" id="addCashInItemBtn">+ Cash In 항목 추가</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="cashInTable">
+          <thead>
+            <tr>
+              <th class="left">항목</th>
+              <th>W1</th>
+              <th>W2</th>
+              <th>W3</th>
+              <th>W4</th>
+              <th>W5</th>
+              <th>월합계</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>Weekly Input - Cash Out</h2>
+          <p class="note">기본운영비와 정기지급성은 각각 한 줄 입력, 일반변동비와 덕적 프로젝트성 비용은 항목 추가 가능합니다.</p>
+        </div>
+        <div class="title-actions">
+          <button class="secondary small" id="addVariableItemBtn">+ 일반변동비 항목 추가</button>
+          <button class="secondary small" id="addDeokjeokItemBtn">+ 덕적 항목 추가</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="cashOutTable">
+          <thead>
+            <tr>
+              <th class="left">구분</th>
+              <th class="left">항목</th>
+              <th>W1</th>
+              <th>W2</th>
+              <th>W3</th>
+              <th>W4</th>
+              <th>W5</th>
+              <th>월합계</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>Weekly Closing</h2>
+          <p class="note">Cash In은 X축 위, Cash Out은 X축 아래, Ending Balance는 선그래프로 표시합니다.</p>
+        </div>
+        <div class="title-actions">
+          <span class="total-pill">W1~W5 Cash In 합계 <span class="mono" id="weeklyClosingInTotal">0</span></span>
+          <span class="total-pill">W1~W5 Cash Out 합계 <span class="mono" id="weeklyClosingOutTotal">0</span></span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="weeklyClosingChart"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <h2>월말 대분류 Cash Out 도넛</h2>
+            <p class="note">기본운영비 / 정기지급성 / 일반변동비 / 덕적 프로젝트성 비용</p>
+          </div>
+        </div>
+        <div class="inner-grid-2">
+          <div class="chart-box-small">
+            <canvas id="monthlyCategoryDoughnutChart"></canvas>
+          </div>
+          <div class="donut-side">
+            <div class="summary-box">
+              <table class="mini-table" id="monthlyCategoryPercentTable">
+                <thead>
+                  <tr>
+                    <th class="left">항목</th>
+                    <th>금액</th>
+                    <th>%</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyCategoryPercentBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <h2>Monthly Closing 그래프</h2>
+            <p class="note">Cash In은 X축 위, Cash Out은 X축 아래, Ending Balance는 선그래프로 표시합니다.</p>
+          </div>
+          <div class="title-actions">
+            <span class="total-pill">표시월 Cash In 합계 <span class="mono" id="monthlyChartCashInTotal">0</span></span>
+            <span class="total-pill">표시월 Cash Out 합계 <span class="mono" id="monthlyChartCashOutTotal">0</span></span>
+          </div>
+        </div>
+        <div class="chart-box-small">
+          <canvas id="monthlyClosingChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <h2>그래프 2. 일반변동비 상세 (월별 비교)</h2>
+            <p class="note">항목별 월합계를 비교합니다.</p>
+          </div>
+        </div>
+        <div class="chart-box-small">
+          <canvas id="variableMonthlyChart"></canvas>
+        </div>
+        <div class="comments" id="variableComments">
+          <div class="comments-title">전월 대비 Comment</div>
+          <div class="comment-muted">비교 결과가 여기에 표시됩니다.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <h2>그래프 3. 덕적 프로젝트성 비용 상세 (주간 비교)</h2>
+            <p class="note">선택 월 기준 주간별 지출 흐름과 주간 총합</p>
+          </div>
+          <div class="title-actions">
+            <span class="total-pill">한달 지출 총액 <span class="mono" id="deokjeokMonthlyTotalLabel">0</span></span>
+          </div>
+        </div>
+        <div class="chart-box-small">
+          <canvas id="deokjeokWeeklyChart"></canvas>
+        </div>
+        <div class="summary-box">
+          <table class="mini-table" id="deokjeokWeeklySummaryTable">
+            <thead>
+              <tr>
+                <th>W1</th>
+                <th>W2</th>
+                <th>W3</th>
+                <th>W4</th>
+                <th>W5</th>
+                <th>월합계</th>
+              </tr>
+            </thead>
+            <tbody id="deokjeokWeeklySummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>그래프 4. 덕적 프로젝트성 비용 상세 (월별 비교)</h2>
+          <p class="note">덕적 항목별 월합계와 월별 총합</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="deokjeokMonthlyChart"></canvas>
+      </div>
+      <div class="summary-box">
+        <table class="mini-table" id="deokjeokMonthlySummaryTable">
+          <thead>
+            <tr id="deokjeokMonthlySummaryHead"></tr>
+          </thead>
+          <tbody id="deokjeokMonthlySummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>Monthly Closing</h2>
+          <p class="note">Beginning Balance는 전월 Ending Balance 자동 연동 후 Adjustment 반영 기준으로 계산됩니다.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="monthlyClosingTable">
+          <thead>
+            <tr>
+              <th class="left">월</th>
+              <th>초기 Beginning</th>
+              <th>Adjustment</th>
+              <th>자동 Beginning</th>
+              <th>Total Cash In</th>
+              <th>Total Cash Out</th>
+              <th>Net Cash Flow</th>
+              <th>Ending Balance</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyClosingBody"></tbody>
+        </table>
+      </div>
+      <div class="footer-note">Ending Balance는 이후 연간 Cash Flow Management 파일 또는 Runway 계산 파일로 연동할 수 있습니다.</div>
+    </div>
+
+    <!-- Saved History -->
+    <div class="card">
+      <div class="history-header">
+        <div>
+          <div class="history-title">Saved History</div>
+          <div class="history-sub">Open the toggle below to see past saved versions from Firebase and restore one to the screen.</div>
+        </div>
+        <div class="history-right">
+          <div id="historyCountText" class="history-count">0 saved versions loaded</div>
+          <button id="toggleHistoryBtn" class="history-toggle-btn">Hide History</button>
+        </div>
+      </div>
+
+      <div id="historySection">
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserLocalPersistence
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      getDocs,
+      getDoc,
+      doc,
+      query,
+      orderBy,
+      limit,
+      serverTimestamp,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA3NyzwWL45engN4mIhyHupvvoaI37gQlk",
+      authDomain: "ad-weekly-dashboard.firebaseapp.com",
+      projectId: "ad-weekly-dashboard",
+      storageBucket: "ad-weekly-dashboard.firebasestorage.app",
+      messagingSenderId: "843094222974",
+      appId: "1:843094222974:web:f7d3b900e9f7c0268a102f",
+      measurementId: "G-4F3SNH5YB8"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const auth = getAuth(firebaseApp);
+    const db = getFirestore(firebaseApp);
+
+    const FIRESTORE_COLLECTION = "dashboard_saves";
+    const AUTHORIZED_EMAILS = [
+      "d.lee@aqua-development.com",
+      "s.bae@aqua-development.com",
+      "h.yang@aqua-development.com"
+    ];
+    const FIRESTORE_LIVE_DOC = "dashboard_live/current";
+    const STORAGE_KEY = "cmp_html_dashboard_v5";
+    const EDITOR_NAME_KEY = "cmp_html_editor_name";
+    const HISTORY_TOGGLE_KEY = "cmp_history_open";
+    const WEEKS = ["W1", "W2", "W3", "W4", "W5"];
+
+    const DEFAULT_CASH_IN_ITEMS = [
+      "매출(새우매출)",
+      "매출(기타)"
+    ];
+
+    const DEFAULT_VARIABLE_ITEMS = [
+      "해외인건비(DEEL)",
+      "개인경비",
+      "운반비(롯데)",
+      "카드대금(NH)",
+      "카드대금(8398)",
+      "카드대금(8870)",
+      "정산수수료"
+    ];
+
+    const DEFAULT_DEOKJEOK_ITEMS = [
+      "덕적 - 공사비/외주비",
+      "덕적 - 사업장 운영비",
+      "덕적 - 기타비용"
+    ];
+
+    const COLORS = [
+      "rgba(54,162,235,0.78)",
+      "rgba(255,159,64,0.78)",
+      "rgba(75,192,192,0.78)",
+      "rgba(153,102,255,0.78)",
+      "rgba(255,99,132,0.78)",
+      "rgba(99,102,241,0.78)",
+      "rgba(16,185,129,0.78)",
+      "rgba(245,158,11,0.78)",
+      "rgba(14,165,233,0.78)",
+      "rgba(168,85,247,0.78)"
+    ];
+
+    let currentState = null;
+    let weeklyClosingChart = null;
+    let monthlyCategoryDoughnutChart = null;
+    let variableMonthlyChart = null;
+    let deokjeokWeeklyChart = null;
+    let deokjeokMonthlyChart = null;
+    let monthlyClosingChart = null;
+    let firebaseHistory = [];
+    let liveStateUnsubscribe = null;
+    let historyUnsubscribe = null;
+    let lastRemoteSavedAtClient = "";
+    let suppressRealtimeApplyUntil = 0;
+    let appInitialized = false;
+
+    const doughnutCenterTextPlugin = {
+      id: "doughnutCenterTextPlugin",
+      afterDraw(chart) {
+        const centerText = chart.config.options.plugins.centerText;
+        if (!centerText || !chart.getDatasetMeta(0).data.length) return;
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        const x = meta.data[0].x;
+        const y = meta.data[0].y;
+        const lines = centerText.lines || [];
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        lines.forEach((line, idx) => {
+          ctx.font = idx === 0 ? "700 12px Arial" : "800 22px Arial";
+          ctx.fillStyle = idx === 0 ? "#667085" : "#1f2937";
+          ctx.fillText(line, x, y + (idx === 0 ? -10 : 12));
+        });
+        ctx.restore();
+      }
+    };
+
+    Chart.register(doughnutCenterTextPlugin);
+
+    function formatNumber(value) {
+      const num = Number(value || 0);
+      return num.toLocaleString("ko-KR");
+    }
+
+    function formatSignedNumber(value) {
+      const num = Number(value || 0);
+      if (!Number.isFinite(num) || num === 0) return "0";
+      return `${num > 0 ? "+" : "-"}${Math.abs(num).toLocaleString("ko-KR")}`;
+    }
+
+    function parseFormattedNumber(value) {
+      if (value === null || value === undefined) return 0;
+      const raw = String(value).replace(/,/g, "").trim();
+      if (raw === "" || raw === "+" || raw === "-") return 0;
+
+      let sign = 1;
+      if (raw.startsWith("-")) sign = -1;
+      if (raw.startsWith("+")) sign = 1;
+
+      const digits = raw.replace(/[^\d]/g, "");
+      if (!digits) return 0;
+      return sign * Number(digits);
+    }
+
+    function formatInputString(value) {
+      const num = parseFormattedNumber(value);
+      return formatNumber(num);
+    }
+
+    function formatSignedInputString(value) {
+      const raw = String(value ?? "").replace(/,/g, "").trim();
+      if (raw === "+" || raw === "-") return raw;
+      const num = parseFormattedNumber(raw);
+      return formatSignedNumber(num);
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function getStore() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function setStore(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function getCurrentMonthKey() {
+      const y = document.getElementById("yearSelect").value;
+      const m = String(document.getElementById("monthSelect").value).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function getPrevCalendarMonthKey(monthKey) {
+      const [yearStr, monthStr] = monthKey.split("-");
+      let year = Number(yearStr);
+      let month = Number(monthStr);
+      month -= 1;
+      if (month === 0) {
+        month = 12;
+        year -= 1;
+      }
+      return `${year}-${String(month).padStart(2, "0")}`;
+    }
+
+    function sortMonthKeys(keys) {
+      return [...keys].sort((a, b) => a.localeCompare(b));
+    }
+
+    function uniqueArray(arr) {
+      return [...new Set(arr)];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function cssEscape(str) {
+      return String(str).replace(/"/g, '\\"');
+    }
+
+    function getNowLabel(date = new Date()) {
+      return date.toLocaleString("ko-KR");
+    }
+
+    function getEmptyMonthData() {
+      const data = {
+        initialBeginningBalance: 0,
+        adjustment: 0,
+        cashInItems: deepClone(DEFAULT_CASH_IN_ITEMS),
+        variableItems: deepClone(DEFAULT_VARIABLE_ITEMS),
+        deokjeokItems: deepClone(DEFAULT_DEOKJEOK_ITEMS),
+        weeks: {}
+      };
+
+      WEEKS.forEach(week => {
+        data.weeks[week] = {
+          cashIn: {},
+          cashOut: {
+            basicOperating: 0,
+            regularPayments: 0,
+            variable: {},
+            deokjeok: {}
+          }
+        };
+
+        data.cashInItems.forEach(item => data.weeks[week].cashIn[item] = 0);
+        data.variableItems.forEach(item => data.weeks[week].cashOut.variable[item] = 0);
+        data.deokjeokItems.forEach(item => data.weeks[week].cashOut.deokjeok[item] = 0);
+      });
+
+      return data;
+    }
+
+    function ensureMonthDataShape(data) {
+      const base = getEmptyMonthData();
+      const source = data && typeof data === "object" ? data : {};
+      const result = deepClone(base);
+
+      result.initialBeginningBalance = parseFormattedNumber(source.initialBeginningBalance || 0);
+      result.adjustment = parseFormattedNumber(source.adjustment || 0);
+
+      result.cashInItems = uniqueArray(
+        (Array.isArray(source.cashInItems) && source.cashInItems.length ? source.cashInItems : DEFAULT_CASH_IN_ITEMS)
+          .map(v => String(v).trim())
+          .filter(Boolean)
+      );
+
+      result.variableItems = uniqueArray(
+        (Array.isArray(source.variableItems) && source.variableItems.length ? source.variableItems : DEFAULT_VARIABLE_ITEMS)
+          .map(v => String(v).trim())
+          .filter(Boolean)
+      );
+
+      result.deokjeokItems = uniqueArray(
+        (Array.isArray(source.deokjeokItems) && source.deokjeokItems.length ? source.deokjeokItems : DEFAULT_DEOKJEOK_ITEMS)
+          .map(v => String(v).trim())
+          .filter(Boolean)
+      );
+
+      result.weeks = {};
+      WEEKS.forEach(week => {
+        const srcWeek = source.weeks && source.weeks[week] ? source.weeks[week] : {};
+        result.weeks[week] = {
+          cashIn: {},
+          cashOut: {
+            basicOperating: parseFormattedNumber(srcWeek.cashOut && srcWeek.cashOut.basicOperating || 0),
+            regularPayments: parseFormattedNumber(srcWeek.cashOut && srcWeek.cashOut.regularPayments || 0),
+            variable: {},
+            deokjeok: {}
+          }
+        };
+
+        result.cashInItems.forEach(item => {
+          result.weeks[week].cashIn[item] = parseFormattedNumber(srcWeek.cashIn && srcWeek.cashIn[item] || 0);
+        });
+
+        result.variableItems.forEach(item => {
+          result.weeks[week].cashOut.variable[item] = parseFormattedNumber(srcWeek.cashOut && srcWeek.cashOut.variable && srcWeek.cashOut.variable[item] || 0);
+        });
+
+        result.deokjeokItems.forEach(item => {
+          result.weeks[week].cashOut.deokjeok[item] = parseFormattedNumber(srcWeek.cashOut && srcWeek.cashOut.deokjeok && srcWeek.cashOut.deokjeok[item] || 0);
+        });
+      });
+
+      return result;
+    }
+
+    function sanitizeWholeStore(rawStore) {
+      const result = {};
+      if (!rawStore || typeof rawStore !== "object") return result;
+      Object.keys(rawStore).forEach(key => {
+        result[key] = ensureMonthDataShape(rawStore[key]);
+      });
+      return result;
+    }
+
+    function initSelectors() {
+      const yearSelect = document.getElementById("yearSelect");
+      const monthSelect = document.getElementById("monthSelect");
+      const currentYear = new Date().getFullYear();
+      const currentMonth = new Date().getMonth() + 1;
+
+      for (let y = currentYear - 1; y <= currentYear + 3; y++) {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = `${y}년`;
+        if (y === currentYear) opt.selected = true;
+        yearSelect.appendChild(opt);
+      }
+
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = `${m}월`;
+        if (m === currentMonth) opt.selected = true;
+        monthSelect.appendChild(opt);
+      }
+    }
+
+    function buildCashInTable() {
+      const tbody = document.querySelector("#cashInTable tbody");
+      tbody.innerHTML = "";
+
+      currentState.cashInItems.forEach(item => {
+        const tr = document.createElement("tr");
+        let html = `
+          <td class="left">
+            <div class="row-label">
+              <span>${escapeHtml(item)}</span>
+              <button class="remove-btn" data-remove-type="cashIn" data-item="${escapeAttr(item)}" title="항목 삭제">×</button>
+            </div>
+          </td>
+        `;
+        WEEKS.forEach(week => {
+          html += `
+            <td>
+              <input
+                class="money input-field"
+                type="text"
+                inputmode="numeric"
+                data-stream="cashIn"
+                data-item="${escapeAttr(item)}"
+                data-week="${week}"
+                value="${formatNumber(currentState.weeks[week].cashIn[item] || 0)}"
+              />
+            </td>
+          `;
+        });
+        html += `<td data-row-total="cashIn|${escapeAttr(item)}">0</td>`;
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+
+      const totalRow = document.createElement("tr");
+      totalRow.className = "subtotal-row";
+      let totalHtml = `<td class="left">Cash In 합계</td>`;
+      WEEKS.forEach(week => totalHtml += `<td data-cashin-week-total="${week}">0</td>`);
+      totalHtml += `<td id="cashInGrandTotal">0</td>`;
+      totalRow.innerHTML = totalHtml;
+      tbody.appendChild(totalRow);
+    }
+
+    function buildCashOutTable() {
+      const tbody = document.querySelector("#cashOutTable tbody");
+      tbody.innerHTML = "";
+
+      const fixedSections = [
+        { group: "기본운영비", item: "기본운영비", key: "basicOperating" },
+        { group: "정기지급성", item: "정기지급성", key: "regularPayments" }
+      ];
+
+      fixedSections.forEach(sec => {
+        const groupRow = document.createElement("tr");
+        groupRow.className = "group-row";
+        groupRow.innerHTML = `<td colspan="8">${sec.group}</td>`;
+        tbody.appendChild(groupRow);
+
+        const tr = document.createElement("tr");
+        let html = `<td class="left">${sec.group}</td><td class="left">${sec.item}</td>`;
+        WEEKS.forEach(week => {
+          html += `
+            <td>
+              <input
+                class="money input-field"
+                type="text"
+                inputmode="numeric"
+                data-stream="cashOutFixed"
+                data-fixed-key="${sec.key}"
+                data-week="${week}"
+                value="${formatNumber(currentState.weeks[week].cashOut[sec.key] || 0)}"
+              />
+            </td>
+          `;
+        });
+        html += `<td data-fixed-month-total="${sec.key}">0</td>`;
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+
+      const variableGroupRow = document.createElement("tr");
+      variableGroupRow.className = "group-row";
+      variableGroupRow.innerHTML = `<td colspan="8">일반변동비</td>`;
+      tbody.appendChild(variableGroupRow);
+
+      currentState.variableItems.forEach(item => {
+        const tr = document.createElement("tr");
+        let html = `
+          <td class="left">일반변동비</td>
+          <td class="left">
+            <div class="row-label">
+              <span>${escapeHtml(item)}</span>
+              <button class="remove-btn" data-remove-type="variable" data-item="${escapeAttr(item)}" title="항목 삭제">×</button>
+            </div>
+          </td>
+        `;
+        WEEKS.forEach(week => {
+          html += `
+            <td>
+              <input
+                class="money input-field"
+                type="text"
+                inputmode="numeric"
+                data-stream="cashOutVariable"
+                data-item="${escapeAttr(item)}"
+                data-week="${week}"
+                value="${formatNumber(currentState.weeks[week].cashOut.variable[item] || 0)}"
+              />
+            </td>
+          `;
+        });
+        html += `<td data-row-total="variable|${escapeAttr(item)}">0</td>`;
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+
+      const variableSubtotal = document.createElement("tr");
+      variableSubtotal.className = "subtotal-row";
+      let variableSubtotalHtml = `<td class="left" colspan="2">일반변동비 합계</td>`;
+      WEEKS.forEach(week => variableSubtotalHtml += `<td data-variable-week-total="${week}">0</td>`);
+      variableSubtotalHtml += `<td id="variableGrandTotal">0</td>`;
+      variableSubtotal.innerHTML = variableSubtotalHtml;
+      tbody.appendChild(variableSubtotal);
+
+      const deokjeokGroupRow = document.createElement("tr");
+      deokjeokGroupRow.className = "group-row";
+      deokjeokGroupRow.innerHTML = `<td colspan="8">덕적 프로젝트성 비용</td>`;
+      tbody.appendChild(deokjeokGroupRow);
+
+      currentState.deokjeokItems.forEach(item => {
+        const tr = document.createElement("tr");
+        let html = `
+          <td class="left">덕적 프로젝트성 비용</td>
+          <td class="left">
+            <div class="row-label">
+              <span>${escapeHtml(item)}</span>
+              <button class="remove-btn" data-remove-type="deokjeok" data-item="${escapeAttr(item)}" title="항목 삭제">×</button>
+            </div>
+          </td>
+        `;
+        WEEKS.forEach(week => {
+          html += `
+            <td>
+              <input
+                class="money input-field"
+                type="text"
+                inputmode="numeric"
+                data-stream="cashOutDeokjeok"
+                data-item="${escapeAttr(item)}"
+                data-week="${week}"
+                value="${formatNumber(currentState.weeks[week].cashOut.deokjeok[item] || 0)}"
+              />
+            </td>
+          `;
+        });
+        html += `<td data-row-total="deokjeok|${escapeAttr(item)}">0</td>`;
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+
+      const deokjeokSubtotal = document.createElement("tr");
+      deokjeokSubtotal.className = "subtotal-row";
+      let deokjeokSubtotalHtml = `<td class="left" colspan="2">덕적 프로젝트성 비용 합계</td>`;
+      WEEKS.forEach(week => deokjeokSubtotalHtml += `<td data-deokjeok-week-total="${week}">0</td>`);
+      deokjeokSubtotalHtml += `<td id="deokjeokGrandTotal">0</td>`;
+      deokjeokSubtotal.innerHTML = deokjeokSubtotalHtml;
+      tbody.appendChild(deokjeokSubtotal);
+
+      const grandRow = document.createElement("tr");
+      grandRow.className = "subtotal-row";
+      let grandHtml = `<td class="left" colspan="2">Cash Out 총합계</td>`;
+      WEEKS.forEach(week => grandHtml += `<td data-cashout-week-total="${week}">0</td>`);
+      grandHtml += `<td id="cashOutGrandTotal">0</td>`;
+      grandRow.innerHTML = grandHtml;
+      tbody.appendChild(grandRow);
+    }
+
+    function syncHeaderInputsFromState() {
+      document.getElementById("initialBeginningBalance").value = formatNumber(currentState.initialBeginningBalance || 0);
+      document.getElementById("adjustment").value = formatSignedNumber(currentState.adjustment || 0);
+    }
+
+    function updateStateFromHeaderInputs() {
+      currentState.initialBeginningBalance = parseFormattedNumber(document.getElementById("initialBeginningBalance").value);
+      currentState.adjustment = parseFormattedNumber(document.getElementById("adjustment").value);
+    }
+
+    function loadSelectedMonthIntoState() {
+      const store = getStore();
+      const key = getCurrentMonthKey();
+      currentState = ensureMonthDataShape(store[key]);
+      syncHeaderInputsFromState();
+      buildCashInTable();
+      buildCashOutTable();
+      refreshAllVisuals();
+    }
+
+    function saveCurrentMonth() {
+      updateStateFromHeaderInputs();
+      const store = getStore();
+      store[getCurrentMonthKey()] = deepClone(currentState);
+      setStore(store);
+      refreshAllVisuals();
+      alert("현재 월 데이터가 저장되었습니다.");
+    }
+
+    function clearAllData() {
+      if (!confirm("저장된 전체 데이터를 삭제하시겠습니까?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      currentState = getEmptyMonthData();
+      syncHeaderInputsFromState();
+      buildCashInTable();
+      buildCashOutTable();
+      refreshAllVisuals();
+      alert("전체 데이터가 삭제되었습니다.");
+    }
+
+    function exportJson() {
+      updateStateFromHeaderInputs();
+      const store = getStore();
+      store[getCurrentMonthKey()] = deepClone(currentState);
+
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      const timestamp = new Date();
+      const fileName = `cmp_data_${timestamp.getFullYear()}${String(timestamp.getMonth()+1).padStart(2,"0")}${String(timestamp.getDate()).padStart(2,"0")}_${String(timestamp.getHours()).padStart(2,"0")}${String(timestamp.getMinutes()).padStart(2,"0")}.json`;
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== "object") {
+            alert("JSON 형식이 올바르지 않습니다.");
+            return;
+          }
+          const sanitized = sanitizeWholeStore(parsed);
+          setStore(sanitized);
+          loadSelectedMonthIntoState();
+          alert("JSON 데이터를 불러왔습니다.");
+        } catch (err) {
+          alert("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function addItemToList(type) {
+      let promptText = "";
+      if (type === "cashIn") promptText = "추가할 Cash In 항목명을 입력하세요.";
+      if (type === "variable") promptText = "추가할 일반변동비 항목명을 입력하세요.";
+      if (type === "deokjeok") promptText = "추가할 덕적 프로젝트 항목명을 입력하세요.";
+
+      const name = (prompt(promptText) || "").trim();
+      if (!name) return;
+
+      let listName = "";
+      if (type === "cashIn") listName = "cashInItems";
+      if (type === "variable") listName = "variableItems";
+      if (type === "deokjeok") listName = "deokjeokItems";
+
+      if (currentState[listName].includes(name)) {
+        alert("이미 존재하는 항목입니다.");
+        return;
+      }
+
+      currentState[listName].push(name);
+      WEEKS.forEach(week => {
+        if (type === "cashIn") currentState.weeks[week].cashIn[name] = 0;
+        if (type === "variable") currentState.weeks[week].cashOut.variable[name] = 0;
+        if (type === "deokjeok") currentState.weeks[week].cashOut.deokjeok[name] = 0;
+      });
+
+      if (type === "cashIn") buildCashInTable();
+      else buildCashOutTable();
+
+      refreshAllVisuals();
+    }
+
+    function removeItemFromList(type, item) {
+      if (!confirm(`"${item}" 항목을 삭제하시겠습니까?`)) return;
+
+      if (type === "cashIn") {
+        currentState.cashInItems = currentState.cashInItems.filter(v => v !== item);
+        WEEKS.forEach(week => delete currentState.weeks[week].cashIn[item]);
+        buildCashInTable();
+      }
+
+      if (type === "variable") {
+        currentState.variableItems = currentState.variableItems.filter(v => v !== item);
+        WEEKS.forEach(week => delete currentState.weeks[week].cashOut.variable[item]);
+        buildCashOutTable();
+      }
+
+      if (type === "deokjeok") {
+        currentState.deokjeokItems = currentState.deokjeokItems.filter(v => v !== item);
+        WEEKS.forEach(week => delete currentState.weeks[week].cashOut.deokjeok[item]);
+        buildCashOutTable();
+      }
+
+      refreshAllVisuals();
+    }
+
+    function getAllDataIncludingCurrent() {
+      updateStateFromHeaderInputs();
+      const store = getStore();
+      store[getCurrentMonthKey()] = deepClone(currentState);
+      const normalized = {};
+      Object.keys(store).forEach(key => normalized[key] = ensureMonthDataShape(store[key]));
+      return normalized;
+    }
+
+    function createMonthCalculator(allMonths) {
+      const memo = {};
+
+      function calcMonth(monthKey) {
+        if (memo[monthKey]) return memo[monthKey];
+        const data = ensureMonthDataShape(allMonths[monthKey]);
+
+        const prevKey = getPrevCalendarMonthKey(monthKey);
+        let calculatedBeginning = 0;
+        if (allMonths[prevKey]) {
+          calculatedBeginning = calcMonth(prevKey).endingBalance + parseFormattedNumber(data.adjustment);
+        } else {
+          calculatedBeginning = parseFormattedNumber(data.initialBeginningBalance) + parseFormattedNumber(data.adjustment);
+        }
+
+        const weeklyCashIn = [];
+        const weeklyCashOut = [];
+        const weeklyEnding = [];
+        const weeklyNet = [];
+
+        let rolling = calculatedBeginning;
+        let totalCashIn = 0;
+        let totalCashOut = 0;
+
+        const cashInMonthlyTotals = {};
+        data.cashInItems.forEach(item => cashInMonthlyTotals[item] = 0);
+
+        const variableMonthlyTotals = {};
+        data.variableItems.forEach(item => variableMonthlyTotals[item] = 0);
+
+        const deokjeokMonthlyTotals = {};
+        data.deokjeokItems.forEach(item => deokjeokMonthlyTotals[item] = 0);
+
+        const deokjeokWeeklyTotals = {};
+        data.deokjeokItems.forEach(item => {
+          deokjeokWeeklyTotals[item] = {};
+          WEEKS.forEach(week => deokjeokWeeklyTotals[item][week] = 0);
+        });
+
+        const categoryMonthlyTotals = {
+          basicOperating: 0,
+          regularPayments: 0,
+          variable: 0,
+          deokjeok: 0
+        };
+
+        WEEKS.forEach(week => {
+          let weekIn = 0;
+          let weekOut = 0;
+
+          data.cashInItems.forEach(item => {
+            const value = parseFormattedNumber(data.weeks[week].cashIn[item] || 0);
+            weekIn += value;
+            cashInMonthlyTotals[item] += value;
+          });
+
+          const basicVal = parseFormattedNumber(data.weeks[week].cashOut.basicOperating || 0);
+          const regularVal = parseFormattedNumber(data.weeks[week].cashOut.regularPayments || 0);
+          weekOut += basicVal + regularVal;
+          categoryMonthlyTotals.basicOperating += basicVal;
+          categoryMonthlyTotals.regularPayments += regularVal;
+
+          data.variableItems.forEach(item => {
+            const value = parseFormattedNumber(data.weeks[week].cashOut.variable[item] || 0);
+            weekOut += value;
+            variableMonthlyTotals[item] += value;
+            categoryMonthlyTotals.variable += value;
+          });
+
+          data.deokjeokItems.forEach(item => {
+            const value = parseFormattedNumber(data.weeks[week].cashOut.deokjeok[item] || 0);
+            weekOut += value;
+            deokjeokMonthlyTotals[item] += value;
+            deokjeokWeeklyTotals[item][week] += value;
+            categoryMonthlyTotals.deokjeok += value;
+          });
+
+          const net = weekIn - weekOut;
+          const ending = rolling + net;
+
+          weeklyCashIn.push(weekIn);
+          weeklyCashOut.push(weekOut);
+          weeklyNet.push(net);
+          weeklyEnding.push(ending);
+
+          rolling = ending;
+          totalCashIn += weekIn;
+          totalCashOut += weekOut;
+        });
+
+        const result = {
+          monthKey,
+          initialBeginningBalance: parseFormattedNumber(data.initialBeginningBalance),
+          adjustment: parseFormattedNumber(data.adjustment),
+          beginningBalance: calculatedBeginning,
+          endingBalance: rolling,
+          totalCashIn,
+          totalCashOut,
+          netCashFlow: totalCashIn - totalCashOut,
+          weeklyCashIn,
+          weeklyCashOut,
+          weeklyNet,
+          weeklyEnding,
+          cashInMonthlyTotals,
+          variableMonthlyTotals,
+          deokjeokMonthlyTotals,
+          deokjeokWeeklyTotals,
+          categoryMonthlyTotals,
+          cashInItems: deepClone(data.cashInItems),
+          variableItems: deepClone(data.variableItems),
+          deokjeokItems: deepClone(data.deokjeokItems)
+        };
+
+        memo[monthKey] = result;
+        return result;
+      }
+
+      return calcMonth;
+    }
+
+    function refreshInputTotals(calc, selectedData) {
+      selectedData.cashInItems.forEach(item => {
+        const total = WEEKS.reduce((acc, week) => acc + parseFormattedNumber(selectedData.weeks[week].cashIn[item] || 0), 0);
+        const cell = document.querySelector(`[data-row-total="cashIn|${cssEscape(item)}"]`);
+        if (cell) cell.textContent = formatNumber(total);
+      });
+
+      WEEKS.forEach((week, idx) => {
+        const cell = document.querySelector(`[data-cashin-week-total="${week}"]`);
+        if (cell) cell.textContent = formatNumber(calc.weeklyCashIn[idx]);
+      });
+
+      const cashInGrand = document.getElementById("cashInGrandTotal");
+      if (cashInGrand) cashInGrand.textContent = formatNumber(calc.totalCashIn);
+
+      const basicInputTotalCell = document.querySelector(`[data-fixed-month-total="basicOperating"]`);
+      const regularInputTotalCell = document.querySelector(`[data-fixed-month-total="regularPayments"]`);
+      if (basicInputTotalCell) {
+        const total = WEEKS.reduce((acc, wk) => acc + parseFormattedNumber(selectedData.weeks[wk].cashOut.basicOperating || 0), 0);
+        basicInputTotalCell.textContent = formatNumber(total);
+      }
+      if (regularInputTotalCell) {
+        const total = WEEKS.reduce((acc, wk) => acc + parseFormattedNumber(selectedData.weeks[wk].cashOut.regularPayments || 0), 0);
+        regularInputTotalCell.textContent = formatNumber(total);
+      }
+
+      selectedData.variableItems.forEach(item => {
+        const total = WEEKS.reduce((acc, week) => acc + parseFormattedNumber(selectedData.weeks[week].cashOut.variable[item] || 0), 0);
+        const cell = document.querySelector(`[data-row-total="variable|${cssEscape(item)}"]`);
+        if (cell) cell.textContent = formatNumber(total);
+      });
+
+      selectedData.deokjeokItems.forEach(item => {
+        const total = WEEKS.reduce((acc, week) => acc + parseFormattedNumber(selectedData.weeks[week].cashOut.deokjeok[item] || 0), 0);
+        const cell = document.querySelector(`[data-row-total="deokjeok|${cssEscape(item)}"]`);
+        if (cell) cell.textContent = formatNumber(total);
+      });
+
+      WEEKS.forEach((week, idx) => {
+        const variableWeekTotal = selectedData.variableItems.reduce((acc, item) => acc + parseFormattedNumber(selectedData.weeks[week].cashOut.variable[item] || 0), 0);
+        const deokjeokWeekTotal = selectedData.deokjeokItems.reduce((acc, item) => acc + parseFormattedNumber(selectedData.weeks[week].cashOut.deokjeok[item] || 0), 0);
+
+        const variableCell = document.querySelector(`[data-variable-week-total="${week}"]`);
+        const deokjeokCell = document.querySelector(`[data-deokjeok-week-total="${week}"]`);
+        const cashOutCell = document.querySelector(`[data-cashout-week-total="${week}"]`);
+
+        if (variableCell) variableCell.textContent = formatNumber(variableWeekTotal);
+        if (deokjeokCell) deokjeokCell.textContent = formatNumber(deokjeokWeekTotal);
+        if (cashOutCell) cashOutCell.textContent = formatNumber(calc.weeklyCashOut[idx]);
+      });
+
+      const variableGrand = document.getElementById("variableGrandTotal");
+      const deokjeokGrand = document.getElementById("deokjeokGrandTotal");
+      const cashOutGrand = document.getElementById("cashOutGrandTotal");
+
+      if (variableGrand) variableGrand.textContent = formatNumber(calc.categoryMonthlyTotals.variable);
+      if (deokjeokGrand) deokjeokGrand.textContent = formatNumber(calc.categoryMonthlyTotals.deokjeok);
+      if (cashOutGrand) cashOutGrand.textContent = formatNumber(calc.totalCashOut);
+
+      document.getElementById("deokjeokMonthlyTotalLabel").textContent = formatNumber(calc.categoryMonthlyTotals.deokjeok);
+    }
+
+    function renderKpis(calc) {
+      document.getElementById("kpiCashIn").textContent = formatNumber(calc.totalCashIn);
+      document.getElementById("kpiCashOut").textContent = formatNumber(calc.totalCashOut);
+      document.getElementById("kpiEndingBalance").textContent = formatNumber(calc.endingBalance);
+      document.getElementById("calculatedBeginningBalance").value = formatNumber(calc.beginningBalance);
+      document.getElementById("weeklyClosingInTotal").textContent = formatNumber(calc.totalCashIn);
+      document.getElementById("weeklyClosingOutTotal").textContent = formatNumber(calc.totalCashOut);
+    }
+
+    function getAbsTickLabel(value) {
+      return Math.abs(Number(value)).toLocaleString("ko-KR");
+    }
+
+    function renderWeeklyClosingChart(calc) {
+      if (weeklyClosingChart) weeklyClosingChart.destroy();
+
+      weeklyClosingChart = new Chart(document.getElementById("weeklyClosingChart"), {
+        type: "bar",
+        data: {
+          labels: WEEKS,
+          datasets: [
+            {
+              label: "Cash In",
+              data: calc.weeklyCashIn,
+              backgroundColor: "rgba(54,162,235,0.78)",
+              borderColor: "rgba(54,162,235,1)",
+              borderWidth: 1,
+              yAxisID: "y"
+            },
+            {
+              label: "Cash Out",
+              data: calc.weeklyCashOut.map(v => -v),
+              backgroundColor: "rgba(255,159,64,0.78)",
+              borderColor: "rgba(255,159,64,1)",
+              borderWidth: 1,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "Ending Balance",
+              data: calc.weeklyEnding,
+              borderColor: "rgba(153,102,255,1)",
+              backgroundColor: "rgba(153,102,255,0.2)",
+              tension: 0.25,
+              pointRadius: 4,
+              pointHoverRadius: 5,
+              borderWidth: 3,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatNumber(Math.abs(ctx.raw))}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              position: "left",
+              ticks: { callback: getAbsTickLabel }
+            },
+            y1: {
+              beginAtZero: false,
+              position: "right",
+              grid: { drawOnChartArea: false },
+              ticks: { callback: (v) => Number(v).toLocaleString("ko-KR") }
+            }
+          }
+        }
+      });
+    }
+
+    function renderMonthlyCategoryDoughnut(calc) {
+      if (monthlyCategoryDoughnutChart) monthlyCategoryDoughnutChart.destroy();
+
+      const labels = ["기본운영비", "정기지급성", "일반변동비", "덕적 프로젝트성 비용"];
+      const values = [
+        calc.categoryMonthlyTotals.basicOperating,
+        calc.categoryMonthlyTotals.regularPayments,
+        calc.categoryMonthlyTotals.variable,
+        calc.categoryMonthlyTotals.deokjeok
+      ];
+      const colors = [
+        "rgba(54,162,235,0.82)",
+        "rgba(255,159,64,0.82)",
+        "rgba(75,192,192,0.82)",
+        "rgba(153,102,255,0.82)"
+      ];
+      const total = values.reduce((a, b) => a + b, 0);
+
+      monthlyCategoryDoughnutChart = new Chart(document.getElementById("monthlyCategoryDoughnutChart"), {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderColor: "#ffffff",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "63%",
+          plugins: {
+            legend: { display: false },
+            centerText: {
+              lines: ["총 Cash Out", formatNumber(total)]
+            }
+          }
+        }
+      });
+
+      const body = document.getElementById("monthlyCategoryPercentBody");
+      body.innerHTML = labels.map((label, idx) => {
+        const amount = values[idx];
+        const pct = total ? ((amount / total) * 100).toFixed(1) : "0.0";
+        return `
+          <tr>
+            <td class="left">
+              <span class="label-with-color">
+                <span class="color-chip" style="background:${colors[idx]};"></span>
+                <span>${label}</span>
+              </span>
+            </td>
+            <td>${formatNumber(amount)}</td>
+            <td>${pct}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function getUnionItems(allData, fieldName) {
+      const set = new Set();
+      Object.keys(allData).forEach(key => {
+        const data = ensureMonthDataShape(allData[key]);
+        (data[fieldName] || []).forEach(item => set.add(item));
+      });
+      return [...set];
+    }
+
+    function renderVariableMonthlyChart(allData, calcByMonth) {
+      const monthKeys = sortMonthKeys(Object.keys(allData));
+      const items = getUnionItems(allData, "variableItems");
+
+      if (variableMonthlyChart) variableMonthlyChart.destroy();
+
+      variableMonthlyChart = new Chart(document.getElementById("variableMonthlyChart"), {
+        type: "bar",
+        data: {
+          labels: monthKeys,
+          datasets: items.map((item, idx) => ({
+            label: item,
+            data: monthKeys.map(monthKey => {
+              const calc = calcByMonth(monthKey);
+              return calc.variableMonthlyTotals[item] || 0;
+            }),
+            backgroundColor: COLORS[idx % COLORS.length]
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top" }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: (v) => Number(v).toLocaleString("ko-KR")
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderVariableComments(allData, calcByMonth, selectedMonthKey) {
+      const container = document.getElementById("variableComments");
+      const prevKey = getPrevCalendarMonthKey(selectedMonthKey);
+
+      if (!allData[prevKey]) {
+        container.innerHTML = `
+          <div class="comments-title">전월 대비 Comment</div>
+          <div class="comment-muted">전월 데이터가 없어 비교 Comment를 생성하지 않았습니다.</div>
+        `;
+        return;
+      }
+
+      const currentCalc = calcByMonth(selectedMonthKey);
+      const prevCalc = calcByMonth(prevKey);
+      const allItems = uniqueArray([
+        ...Object.keys(currentCalc.variableMonthlyTotals || {}),
+        ...Object.keys(prevCalc.variableMonthlyTotals || {})
+      ]);
+
+      const comments = [];
+
+      allItems.forEach(item => {
+        const curr = currentCalc.variableMonthlyTotals[item] || 0;
+        const prev = prevCalc.variableMonthlyTotals[item] || 0;
+
+        if (prev === 0 && curr === 0) return;
+
+        if (prev === 0 && curr > 0) {
+          comments.push(`<div class="comment-warn">${escapeHtml(item)}</div><div>전월 0원 → 당월 ${formatNumber(curr)}원으로 신규 발생</div>`);
+          return;
+        }
+
+        const diff = curr - prev;
+        const pct = prev === 0 ? 0 : (diff / prev) * 100;
+
+        if (Math.abs(pct) >= 10) {
+          if (diff > 0) {
+            comments.push(`<div class="comment-up">${escapeHtml(item)}</div><div>전월 ${formatNumber(prev)}원 대비 당월 ${formatNumber(curr)}원으로 ${pct.toFixed(1)}% 증가</div>`);
+          } else {
+            comments.push(`<div class="comment-down">${escapeHtml(item)}</div><div>전월 ${formatNumber(prev)}원 대비 당월 ${formatNumber(curr)}원으로 ${Math.abs(pct).toFixed(1)}% 감소</div>`);
+          }
+        }
+      });
+
+      if (!comments.length) {
+        container.innerHTML = `
+          <div class="comments-title">전월 대비 Comment</div>
+          <div class="comment-muted">±10% 이상 변동한 일반변동비 항목이 없습니다.</div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<div class="comments-title">전월 대비 Comment</div>${comments.map(v => `<div style="margin-bottom:10px;">${v}</div>`).join("")}`;
+    }
+
+    function renderDeokjeokWeeklyChart(calc) {
+      if (deokjeokWeeklyChart) deokjeokWeeklyChart.destroy();
+
+      const items = Object.keys(calc.deokjeokWeeklyTotals || {});
+      const weeklyTotals = WEEKS.map(week => items.reduce((acc, item) => acc + (calc.deokjeokWeeklyTotals[item][week] || 0), 0));
+
+      deokjeokWeeklyChart = new Chart(document.getElementById("deokjeokWeeklyChart"), {
+        type: "bar",
+        data: {
+          labels: WEEKS,
+          datasets: [
+            ...items.map((item, idx) => ({
+              label: item,
+              data: WEEKS.map(week => calc.deokjeokWeeklyTotals[item][week] || 0),
+              backgroundColor: COLORS[idx % COLORS.length]
+            })),
+            {
+              type: "line",
+              label: "주차 총합",
+              data: weeklyTotals,
+              borderColor: "rgba(17,24,39,0.95)",
+              backgroundColor: "rgba(17,24,39,0.12)",
+              borderWidth: 3,
+              tension: 0.25,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top" }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (v) => Number(v).toLocaleString("ko-KR") }
+            }
+          }
+        }
+      });
+
+      document.getElementById("deokjeokWeeklySummaryBody").innerHTML = `
+        <tr>
+          ${weeklyTotals.map(v => `<td>${formatNumber(v)}</td>`).join("")}
+          <td>${formatNumber(weeklyTotals.reduce((a, b) => a + b, 0))}</td>
+        </tr>
+      `;
+    }
+
+    function renderDeokjeokMonthlyChart(allData, calcByMonth) {
+      const monthKeys = sortMonthKeys(Object.keys(allData));
+      const items = getUnionItems(allData, "deokjeokItems");
+      const monthlyTotals = monthKeys.map(monthKey => {
+        const calc = calcByMonth(monthKey);
+        return Object.values(calc.deokjeokMonthlyTotals || {}).reduce((a, b) => a + b, 0);
+      });
+
+      if (deokjeokMonthlyChart) deokjeokMonthlyChart.destroy();
+
+      deokjeokMonthlyChart = new Chart(document.getElementById("deokjeokMonthlyChart"), {
+        type: "bar",
+        data: {
+          labels: monthKeys,
+          datasets: [
+            ...items.map((item, idx) => ({
+              label: item,
+              data: monthKeys.map(monthKey => {
+                const calc = calcByMonth(monthKey);
+                return calc.deokjeokMonthlyTotals[item] || 0;
+              }),
+              backgroundColor: COLORS[idx % COLORS.length]
+            })),
+            {
+              type: "line",
+              label: "월별 총합",
+              data: monthlyTotals,
+              borderColor: "rgba(17,24,39,0.95)",
+              backgroundColor: "rgba(17,24,39,0.12)",
+              borderWidth: 3,
+              tension: 0.25,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top" }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (v) => Number(v).toLocaleString("ko-KR") }
+            }
+          }
+        }
+      });
+
+      const head = document.getElementById("deokjeokMonthlySummaryHead");
+      const body = document.getElementById("deokjeokMonthlySummaryBody");
+
+      head.innerHTML = `
+        <th class="left">항목</th>
+        ${monthKeys.map(key => `<th>${key}</th>`).join("")}
+      `;
+
+      const rows = items.map(item => `
+        <tr>
+          <td class="left">${escapeHtml(item)}</td>
+          ${monthKeys.map(monthKey => {
+            const calc = calcByMonth(monthKey);
+            return `<td>${formatNumber(calc.deokjeokMonthlyTotals[item] || 0)}</td>`;
+          }).join("")}
+        </tr>
+      `);
+
+      rows.push(`
+        <tr>
+          <td class="left">월별 총합</td>
+          ${monthlyTotals.map(v => `<td>${formatNumber(v)}</td>`).join("")}
+        </tr>
+      `);
+
+      body.innerHTML = rows.join("");
+    }
+
+    function renderMonthlyClosingTable(allData, calcByMonth) {
+      const monthKeys = sortMonthKeys(Object.keys(allData));
+      const tbody = document.getElementById("monthlyClosingBody");
+
+      tbody.innerHTML = monthKeys.map(monthKey => {
+        const calc = calcByMonth(monthKey);
+        return `
+          <tr>
+            <td class="left">${monthKey}</td>
+            <td>${formatNumber(calc.initialBeginningBalance)}</td>
+            <td>${formatSignedNumber(calc.adjustment)}</td>
+            <td>${formatNumber(calc.beginningBalance)}</td>
+            <td>${formatNumber(calc.totalCashIn)}</td>
+            <td>${formatNumber(calc.totalCashOut)}</td>
+            <td>${formatSignedNumber(calc.netCashFlow)}</td>
+            <td>${formatNumber(calc.endingBalance)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderMonthlyClosingChart(allData, calcByMonth) {
+      const monthKeys = sortMonthKeys(Object.keys(allData));
+      const cashIn = monthKeys.map(monthKey => calcByMonth(monthKey).totalCashIn);
+      const cashOut = monthKeys.map(monthKey => -calcByMonth(monthKey).totalCashOut);
+      const ending = monthKeys.map(monthKey => calcByMonth(monthKey).endingBalance);
+
+      const currentCalc = calcByMonth(getCurrentMonthKey());
+      document.getElementById("monthlyChartCashInTotal").textContent = formatNumber(currentCalc.totalCashIn);
+      document.getElementById("monthlyChartCashOutTotal").textContent = formatNumber(currentCalc.totalCashOut);
+
+      if (monthlyClosingChart) monthlyClosingChart.destroy();
+
+      monthlyClosingChart = new Chart(document.getElementById("monthlyClosingChart"), {
+        type: "bar",
+        data: {
+          labels: monthKeys,
+          datasets: [
+            {
+              label: "Cash In",
+              data: cashIn,
+              backgroundColor: "rgba(54,162,235,0.78)",
+              borderColor: "rgba(54,162,235,1)",
+              borderWidth: 1,
+              yAxisID: "y"
+            },
+            {
+              label: "Cash Out",
+              data: cashOut,
+              backgroundColor: "rgba(255,159,64,0.78)",
+              borderColor: "rgba(255,159,64,1)",
+              borderWidth: 1,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "Ending Balance",
+              data: ending,
+              borderColor: "rgba(153,102,255,1)",
+              backgroundColor: "rgba(153,102,255,0.2)",
+              borderWidth: 3,
+              tension: 0.25,
+              pointRadius: 4,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatNumber(Math.abs(ctx.raw))}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              position: "left",
+              ticks: { callback: getAbsTickLabel }
+            },
+            y1: {
+              beginAtZero: false,
+              position: "right",
+              grid: { drawOnChartArea: false },
+              ticks: { callback: (v) => Number(v).toLocaleString("ko-KR") }
+            }
+          }
+        }
+      });
+    }
+
+    function refreshAllVisuals() {
+      const allData = getAllDataIncludingCurrent();
+      const calcByMonth = createMonthCalculator(allData);
+      const currentKey = getCurrentMonthKey();
+      const currentCalc = calcByMonth(currentKey);
+
+      refreshInputTotals(currentCalc, currentState);
+      renderKpis(currentCalc);
+      renderWeeklyClosingChart(currentCalc);
+      renderMonthlyCategoryDoughnut(currentCalc);
+      renderVariableMonthlyChart(allData, calcByMonth);
+      renderVariableComments(allData, calcByMonth, currentKey);
+      renderDeokjeokWeeklyChart(currentCalc);
+      renderDeokjeokMonthlyChart(allData, calcByMonth);
+      renderMonthlyClosingTable(allData, calcByMonth);
+      renderMonthlyClosingChart(allData, calcByMonth);
+    }
+
+    function handleInputChange(target) {
+      if (!target.classList.contains("input-field")) return;
+      target.value = formatInputString(target.value);
+
+      const week = target.dataset.week;
+      const stream = target.dataset.stream;
+
+      if (stream === "cashIn") {
+        const item = target.dataset.item;
+        currentState.weeks[week].cashIn[item] = parseFormattedNumber(target.value);
+      }
+
+      if (stream === "cashOutFixed") {
+        const key = target.dataset.fixedKey;
+        currentState.weeks[week].cashOut[key] = parseFormattedNumber(target.value);
+      }
+
+      if (stream === "cashOutVariable") {
+        const item = target.dataset.item;
+        currentState.weeks[week].cashOut.variable[item] = parseFormattedNumber(target.value);
+      }
+
+      if (stream === "cashOutDeokjeok") {
+        const item = target.dataset.item;
+        currentState.weeks[week].cashOut.deokjeok[item] = parseFormattedNumber(target.value);
+      }
+
+      refreshAllVisuals();
+    }
+
+    function normalizeEmail(email) {
+      return String(email || "").trim().toLowerCase();
+    }
+
+    function isAuthorizedEmail(email) {
+      return AUTHORIZED_EMAILS.includes(normalizeEmail(email));
+    }
+
+    function setAuthStatus(message, type = "") {
+      const el = document.getElementById("authStatus");
+      if (!el) return;
+      el.textContent = message || "";
+      el.className = "auth-status";
+      if (type) el.classList.add(type);
+    }
+
+    function setAuthenticatedView(user) {
+      document.getElementById("authPage").classList.add("hidden");
+      document.getElementById("appShell").classList.add("authenticated");
+      document.getElementById("currentUserEmail").textContent = user?.email || "-";
+    }
+
+    function setLoggedOutView() {
+      document.getElementById("authPage").classList.remove("hidden");
+      document.getElementById("appShell").classList.remove("authenticated");
+      document.getElementById("currentUserEmail").textContent = "-";
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+
+      const emailInput = document.getElementById("loginEmail");
+      const passwordInput = document.getElementById("loginPassword");
+      const loginBtn = document.getElementById("loginBtn");
+
+      const email = normalizeEmail(emailInput.value);
+      const password = passwordInput.value || "";
+
+      if (!isAuthorizedEmail(email)) {
+        setAuthStatus("허용되지 않은 이메일입니다.", "error");
+        return;
+      }
+
+      if (!password) {
+        setAuthStatus("비밀번호를 입력하세요.", "error");
+        return;
+      }
+
+      try {
+        loginBtn.disabled = true;
+        setAuthStatus("로그인 중입니다...", "");
+
+        await signInWithEmailAndPassword(auth, email, password);
+
+        setAuthStatus("로그인되었습니다.", "success");
+        passwordInput.value = "";
+      } catch (error) {
+        console.error(error);
+        setAuthStatus("로그인에 실패했습니다. 이메일 또는 비밀번호를 확인하세요.", "error");
+      } finally {
+        loginBtn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        console.error(error);
+        alert("로그아웃에 실패했습니다.");
+      }
+    }
+
+    function bindAuthEvents() {
+      document.getElementById("loginForm").addEventListener("submit", handleLogin);
+      document.getElementById("logoutBtn").addEventListener("click", handleLogout);
+    }
+
+    function setFirebaseStatus(text, type = "") {
+      const el = document.getElementById("firebaseSaveStatus");
+      el.textContent = text;
+      el.className = "status-pill";
+      if (type) el.classList.add(type);
+    }
+
+    function getEditorName() {
+      const value = (document.getElementById("firebaseEditorName").value || "").trim();
+      return value || "Unknown";
+    }
+
+    function saveEditorNameToLocal() {
+      localStorage.setItem(EDITOR_NAME_KEY, getEditorName());
+    }
+
+    function loadEditorNameFromLocal() {
+      const saved = localStorage.getItem(EDITOR_NAME_KEY);
+      if (saved) {
+        document.getElementById("firebaseEditorName").value = saved;
+      }
+    }
+
+    function setLastSavedMeta(editor, savedAt) {
+      document.getElementById("lastSavedByText").textContent = editor || "-";
+      document.getElementById("lastSavedAtText").textContent = savedAt || "-";
+    }
+
+    function getSavedAtMillis(data = {}) {
+      const createdAtMillis = data.createdAt && typeof data.createdAt.toMillis === "function"
+        ? data.createdAt.toMillis()
+        : null;
+      if (createdAtMillis) return createdAtMillis;
+      const clientMillis = Date.parse(data.savedAtClient || "");
+      return Number.isFinite(clientMillis) ? clientMillis : 0;
+    }
+
+    function shouldApplyRemoteState(savedAtClient) {
+      if (!savedAtClient) return true;
+      if (Date.now() < suppressRealtimeApplyUntil) return false;
+      if (!lastRemoteSavedAtClient) return true;
+      return Date.parse(savedAtClient) > Date.parse(lastRemoteSavedAtClient);
+    }
+
+    function applyLivePayloadToScreen(payload, options = {}) {
+      if (!payload || !payload.dashboardState) return;
+
+      const selectedMonthKey = payload.selectedMonthKey || getCurrentMonthKey();
+      if (selectedMonthKey && /^\d{4}-\d{2}$/.test(selectedMonthKey)) {
+        const [year, month] = selectedMonthKey.split("-");
+        document.getElementById("yearSelect").value = String(Number(year));
+        document.getElementById("monthSelect").value = String(Number(month));
+      }
+
+      applyWholeStoreToScreen(payload.dashboardState);
+
+      if (payload.editorName) {
+        document.getElementById("firebaseEditorName").value = payload.editorName;
+        saveEditorNameToLocal();
+      }
+
+      if (payload.savedAtClient) {
+        lastRemoteSavedAtClient = payload.savedAtClient;
+      }
+
+      setLastSavedMeta(payload.editorName || "-", payload.savedAtLabel || "-");
+
+      if (!options.silentStatus) {
+        setFirebaseStatus("Synced", "success");
+      }
+    }
+
+
+    function serializeDashboardState() {
+      updateStateFromHeaderInputs();
+      const store = getStore();
+      store[getCurrentMonthKey()] = deepClone(currentState);
+      return sanitizeWholeStore(store);
+    }
+
+    function applyWholeStoreToScreen(storeData) {
+      const sanitized = sanitizeWholeStore(storeData);
+      setStore(sanitized);
+      loadSelectedMonthIntoState();
+    }
+
+    async function saveToFirebase() {
+      try {
+        setFirebaseStatus("Saving...", "loading");
+
+        const editor = getEditorName();
+        saveEditorNameToLocal();
+
+        const now = new Date();
+        const payload = {
+          editorName: editor,
+          selectedMonthKey: getCurrentMonthKey(),
+          dashboardState: serializeDashboardState(),
+          savedAtClient: now.toISOString(),
+          savedAtLabel: getNowLabel(now),
+          createdAt: serverTimestamp()
+        };
+
+        suppressRealtimeApplyUntil = Date.now() + 3000;
+        lastRemoteSavedAtClient = payload.savedAtClient;
+
+        await Promise.all([
+          addDoc(collection(db, FIRESTORE_COLLECTION), payload),
+          setDoc(doc(db, FIRESTORE_LIVE_DOC), payload, { merge: true })
+        ]);
+
+        setFirebaseStatus("Saved", "success");
+        setLastSavedMeta(editor, payload.savedAtLabel);
+      } catch (error) {
+        console.error(error);
+        setFirebaseStatus("Save failed", "fail");
+        alert("Firebase 저장에 실패했습니다. Firestore 생성 여부와 보안 규칙을 확인하세요.");
+      }
+    }
+
+    async function loadHistoryFromFirebase() {
+      try {
+        const q = query(
+          collection(db, FIRESTORE_COLLECTION),
+          orderBy("createdAt", "desc"),
+          limit(30)
+        );
+
+        const snapshot = await getDocs(q);
+        firebaseHistory = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        }));
+
+        renderHistoryList();
+        document.getElementById("historyCountText").textContent = `${firebaseHistory.length} saved versions loaded`;
+
+        if (firebaseHistory.length > 0) {
+          const latest = firebaseHistory[0];
+          setLastSavedMeta(latest.editorName || "-", latest.savedAtLabel || "-");
+        }
+      } catch (error) {
+        console.error(error);
+        document.getElementById("historyCountText").textContent = `0 saved versions loaded`;
+        renderHistoryList(true);
+      }
+    }
+
+    function subscribeToFirebaseHistory() {
+      try {
+        const q = query(
+          collection(db, FIRESTORE_COLLECTION),
+          orderBy("createdAt", "desc"),
+          limit(30)
+        );
+
+        if (historyUnsubscribe) historyUnsubscribe();
+
+        historyUnsubscribe = onSnapshot(q, (snapshot) => {
+          firebaseHistory = snapshot.docs.map(d => ({
+            id: d.id,
+            ...d.data()
+          }));
+
+          firebaseHistory.sort((a, b) => getSavedAtMillis(b) - getSavedAtMillis(a));
+
+          renderHistoryList();
+          document.getElementById("historyCountText").textContent = `${firebaseHistory.length} saved versions loaded`;
+
+          if (firebaseHistory.length > 0) {
+            const latest = firebaseHistory[0];
+            setLastSavedMeta(latest.editorName || "-", latest.savedAtLabel || "-");
+          }
+        }, (error) => {
+          console.error(error);
+          document.getElementById("historyCountText").textContent = `0 saved versions loaded`;
+          renderHistoryList(true);
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function subscribeToLiveDashboard() {
+      try {
+        const liveRef = doc(db, FIRESTORE_LIVE_DOC);
+
+        if (liveStateUnsubscribe) liveStateUnsubscribe();
+
+        liveStateUnsubscribe = onSnapshot(liveRef, (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+
+          if (!shouldApplyRemoteState(data.savedAtClient)) return;
+
+          applyLivePayloadToScreen(data, { silentStatus: false });
+        }, (error) => {
+          console.error(error);
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function renderHistoryList(isError = false) {
+      const list = document.getElementById("historyList");
+
+      if (isError) {
+        list.innerHTML = `<div class="empty-history">히스토리를 불러오지 못했습니다. Firestore 연결과 규칙을 확인하세요.</div>`;
+        return;
+      }
+
+      if (!firebaseHistory.length) {
+        list.innerHTML = `<div class="empty-history">저장된 Firebase 히스토리가 없습니다.</div>`;
+        return;
+      }
+
+      list.innerHTML = firebaseHistory.map(item => {
+        const editor = item.editorName || "Unknown";
+        const savedAt = item.savedAtLabel || "-";
+        const selectedMonthKey = item.selectedMonthKey || "-";
+        return `
+          <div class="history-item">
+            <div class="history-item-left">
+              <div class="history-editor">${escapeHtml(editor)}</div>
+              <div class="history-line">Saved at: ${escapeHtml(savedAt)}</div>
+              <div class="history-line">Selected Month: ${escapeHtml(selectedMonthKey)}</div>
+              <div class="history-line">Document ID: ${escapeHtml(item.id)}</div>
+            </div>
+            <div class="history-actions">
+              <button class="history-load-btn" data-history-load-id="${escapeAttr(item.id)}">Load This Version</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadHistoryVersion(docId) {
+      try {
+        setFirebaseStatus("Loading...", "loading");
+        const ref = doc(db, FIRESTORE_COLLECTION, docId);
+        const snap = await getDoc(ref);
+
+        if (!snap.exists()) {
+          alert("선택한 저장 버전을 찾을 수 없습니다.");
+          setFirebaseStatus("Load failed", "fail");
+          return;
+        }
+
+        const data = snap.data();
+        const dashboardState = sanitizeWholeStore(data.dashboardState || {});
+        const selectedMonthKey = data.selectedMonthKey || getCurrentMonthKey();
+
+        if (selectedMonthKey && /^\d{4}-\d{2}$/.test(selectedMonthKey)) {
+          const [year, month] = selectedMonthKey.split("-");
+          document.getElementById("yearSelect").value = String(Number(year));
+          document.getElementById("monthSelect").value = String(Number(month));
+        }
+
+        applyWholeStoreToScreen(dashboardState);
+
+        if (data.editorName) {
+          document.getElementById("firebaseEditorName").value = data.editorName;
+          saveEditorNameToLocal();
+        }
+
+        setLastSavedMeta(data.editorName || "-", data.savedAtLabel || "-");
+        setFirebaseStatus("Loaded", "success");
+        alert("선택한 버전을 화면에 불러왔습니다.");
+      } catch (error) {
+        console.error(error);
+        setFirebaseStatus("Load failed", "fail");
+        alert("버전 불러오기에 실패했습니다.");
+      }
+    }
+
+    function applyHistoryVisibility() {
+      const openState = localStorage.getItem(HISTORY_TOGGLE_KEY);
+      const isOpen = openState !== "closed";
+      const section = document.getElementById("historySection");
+      const btn = document.getElementById("toggleHistoryBtn");
+
+      if (isOpen) {
+        section.classList.remove("history-hidden");
+        btn.textContent = "Hide History";
+      } else {
+        section.classList.add("history-hidden");
+        btn.textContent = "Show History";
+      }
+    }
+
+    function toggleHistoryVisibility() {
+      const section = document.getElementById("historySection");
+      const willClose = !section.classList.contains("history-hidden");
+      localStorage.setItem(HISTORY_TOGGLE_KEY, willClose ? "closed" : "open");
+      applyHistoryVisibility();
+    }
+
+    function bindEvents() {
+      document.getElementById("yearSelect").addEventListener("change", loadSelectedMonthIntoState);
+      document.getElementById("monthSelect").addEventListener("change", loadSelectedMonthIntoState);
+
+      document.getElementById("initialBeginningBalance").addEventListener("input", (e) => {
+        e.target.value = formatInputString(e.target.value);
+        currentState.initialBeginningBalance = parseFormattedNumber(e.target.value);
+        refreshAllVisuals();
+      });
+
+      document.getElementById("adjustment").addEventListener("input", (e) => {
+        e.target.value = formatSignedInputString(e.target.value);
+        currentState.adjustment = parseFormattedNumber(e.target.value);
+        refreshAllVisuals();
+      });
+
+      document.getElementById("firebaseEditorName").addEventListener("input", saveEditorNameToLocal);
+      document.getElementById("firebaseSaveBtn").addEventListener("click", saveToFirebase);
+      document.getElementById("toggleHistoryBtn").addEventListener("click", toggleHistoryVisibility);
+
+      document.addEventListener("input", (e) => handleInputChange(e.target));
+
+      document.addEventListener("click", async (e) => {
+        const btn = e.target.closest(".remove-btn");
+        if (btn) {
+          const type = btn.dataset.removeType;
+          const item = btn.dataset.item;
+          removeItemFromList(type, item);
+        }
+
+        const historyBtn = e.target.closest("[data-history-load-id]");
+        if (historyBtn) {
+          const docId = historyBtn.dataset.historyLoadId;
+          await loadHistoryVersion(docId);
+        }
+      });
+
+      document.getElementById("saveMonthBtn").addEventListener("click", saveCurrentMonth);
+      document.getElementById("saveJsonBtn").addEventListener("click", exportJson);
+      document.getElementById("loadJsonBtn").addEventListener("click", () => {
+        document.getElementById("jsonFileInput").click();
+      });
+
+      document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importJsonFile(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("clearAllBtn").addEventListener("click", clearAllData);
+      document.getElementById("addCashInItemBtn").addEventListener("click", () => addItemToList("cashIn"));
+      document.getElementById("addVariableItemBtn").addEventListener("click", () => addItemToList("variable"));
+      document.getElementById("addDeokjeokItemBtn").addEventListener("click", () => addItemToList("deokjeok"));
+    }
+
+    async function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+
+      initSelectors();
+      loadEditorNameFromLocal();
+      applyHistoryVisibility();
+      bindEvents();
+      loadSelectedMonthIntoState();
+      setFirebaseStatus("Ready");
+      await loadHistoryFromFirebase();
+      subscribeToFirebaseHistory();
+      subscribeToLiveDashboard();
+    }
+
+    async function init() {
+      bindAuthEvents();
+      await setPersistence(auth, browserLocalPersistence);
+
+      onAuthStateChanged(auth, async (user) => {
+        if (user && isAuthorizedEmail(user.email)) {
+          setAuthenticatedView(user);
+          setAuthStatus("");
+          await initApp();
+          return;
+        }
+
+        if (user && !isAuthorizedEmail(user.email)) {
+          await signOut(auth);
+          setAuthStatus("허용되지 않은 계정입니다.", "error");
+          setLoggedOutView();
+          return;
+        }
+
+        setLoggedOutView();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
